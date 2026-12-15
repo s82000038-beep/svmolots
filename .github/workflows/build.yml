@@ -17,10 +17,10 @@ jobs:
 
     - name: Compile
       run: |
-        cl.exe /utf-8 /EHsc /MT /O2 main.cpp /link /SUBSYSTEM:WINDOWS user32.lib gdi32.lib advapi32.lib shell32.lib /OUT:locker.exe
+        cl.exe /utf-8 /EHsc /MT /O2 main.cpp /link /SUBSYSTEM:WINDOWS user32.lib gdi32.lib gdiplus.lib ole32.lib crypt32.lib advapi32.lib shell32.lib /OUT:locker.exe
 
     - name: Upload Artifact
       uses: actions/upload-artifact@v4
       with:
-        name: svmolots-exe
-        path: svmolots.exe
+        name: locker-exe
+        path: locker.exe
