@@ -1,0 +1,26 @@
+name: Build Windows EXE
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Setup MSVC
+      uses: ilammy/msvc-dev-cmd@v1
+
+    - name: Compile
+      run: |
+        cl.exe /utf-8 /EHsc /MT /O2 main.cpp /link /SUBSYSTEM:WINDOWS user32.lib gdi32.lib advapi32.lib shell32.lib /OUT:locker.exe
+
+    - name: Upload Artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: locker-exe
+        path: locker.exe
