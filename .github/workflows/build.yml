@@ -22,5 +22,5 @@ jobs:
     - name: Upload Artifact
       uses: actions/upload-artifact@v4
       with:
-        name: locker-exe
-        path: locker.exe
+        name: svmolots-exe
+        path: svmolots.exe
