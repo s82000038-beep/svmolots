@@ -8,7 +8,10 @@
 #include <thread>
 #include <atomic>
 #include <shlobj.h>
-#include <crypt32.h>
+#include <fstream>
+#include <cstring>
+#include <cctype>
+#include <wincrypt.h>
 
 #pragma comment(lib, "gdiplus.lib")
 #pragma comment(lib, "ole32.lib")
@@ -39,9 +42,10 @@ std::string ReadBase64FromFile(const std::wstring& path) {
     std::ifstream f(path, std::ios::binary);
     if (!f) return "";
     std::string s((std::istreambuf_iterator<char>(f)), {});
-    // Убираем возможные пробелы/переносы
     std::string out;
-    for (char c : s) if (isalnum((unsigned char)c) || c == '+' || c == '/' || c == '=') out += c;
+    for (char c : s) {
+        if (isalnum((unsigned char)c) || c == '+' || c == '/' || c == '=') out += c;
+    }
     return out;
 }
 
@@ -167,7 +171,6 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
         SendMessage(hEdit, WM_SETFONT, (WPARAM)hFontSmall, TRUE);
         SendMessage(hBtn, WM_SETFONT, (WPARAM)hFontBtn, TRUE);
 
-        // Читаем Base64 из файла рядом с exe
         wchar_t exePath[MAX_PATH];
         GetModuleFileNameW(NULL, exePath, MAX_PATH);
         std::wstring dir(exePath);
